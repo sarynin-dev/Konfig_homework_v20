@@ -5,7 +5,9 @@
 
 * числа - как значения типа float (``3.14``, ``-0.5``);
 * строки - как базовые строки в двойных кавычках с экранированием;
-* массивы - как встроенные (inline) массивы, допускается вложенность.
+* массивы - как массивы TOML с произвольной вложенностью. Массив
+  записывается в одну строку, если она не длиннее ``MAX_LINE_WIDTH``
+  символов, иначе - по одному элементу на строке с отступом.
 """
 
 import re
@@ -27,6 +29,9 @@ ESCAPES = {
 
 CONTROL_CATEGORY = "Cc"
 
+MAX_LINE_WIDTH = 79
+INDENT = "    "
+
 
 def dumps(data: Mapping[str, object]) -> str:
     """Преобразовать словарь ``имя -> значение`` в текст TOML.
@@ -35,11 +40,15 @@ def dumps(data: Mapping[str, object]) -> str:
     :class:`int`, :class:`float`, :class:`str`, :class:`list`
     и :class:`tuple` (с произвольной вложенностью).
     """
-    lines = [
-        f"{format_key(key)} = {format_value(value)}"
-        for key, value in data.items()
-    ]
-    return "".join(f"{line}\n" for line in lines)
+    return "".join(
+        _format_pair(key, value) for key, value in data.items()
+    )
+
+
+def _format_pair(key: str, value: object) -> str:
+    """Записать строку (или несколько строк) ``ключ = значение``."""
+    prefix = f"{format_key(key)} = "
+    return f"{prefix}{format_pretty(value, len(prefix))}\n"
 
 
 def format_key(key: str) -> str:
@@ -49,8 +58,28 @@ def format_key(key: str) -> str:
     return format_string(key)
 
 
+def format_pretty(value: object, offset: int = 0, depth: int = 0) -> str:
+    """Записать значение, перенося длинные массивы на несколько строк.
+
+    Аргументы:
+        value: записываемое значение;
+        offset: число символов, уже занятых в текущей строке;
+        depth: уровень вложенности (определяет величину отступа).
+    """
+    inline = format_value(value)
+    fits = offset + len(inline) <= MAX_LINE_WIDTH
+    if fits or not isinstance(value, (list, tuple)) or not value:
+        return inline
+    inner = INDENT * (depth + 1)
+    items = "".join(
+        f"{inner}{format_pretty(item, len(inner) + 1, depth + 1)},\n"
+        for item in value
+    )
+    return f"[\n{items}{INDENT * depth}]"
+
+
 def format_value(value: object) -> str:
-    """Записать значение в синтаксисе TOML.
+    """Записать значение в синтаксисе TOML в одну строку.
 
     Исключения:
         TypeError: тип значения не поддерживается.
@@ -87,7 +116,7 @@ def format_string(value: str) -> str:
 
 
 def format_array(items: list | tuple) -> str:
-    """Записать встроенный массив TOML."""
+    """Записать встроенный (однострочный) массив TOML."""
     return "[" + ", ".join(format_value(item) for item in items) + "]"
 
 
