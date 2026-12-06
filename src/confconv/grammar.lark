@@ -1,0 +1,37 @@
+// Грамматика учебного конфигурационного языка (вариант 20).
+//
+// Конфигурация - последовательность объявлений констант:
+//     var имя значение;
+// Значение - число, строка, массив или вычисление константы ${имя}.
+
+start: declaration*
+
+declaration: _VAR NAME value _SEMICOLON
+
+?value: number
+      | string
+      | array
+      | const_ref
+
+number: NUMBER
+string: STRING
+array: _LBRACKET (value (_COMMA value)*)? _RBRACKET
+const_ref: _REF_OPEN NAME _REF_CLOSE
+
+_VAR: "var"
+_SEMICOLON: ";"
+_COMMA: ","
+_LBRACKET: "["
+_RBRACKET: "]"
+_REF_OPEN: "${"
+_REF_CLOSE: "}"
+
+NUMBER: /[+-]?\d+\.\d+/
+STRING: /@"[^"\r\n]*"/
+NAME: /[a-z][a-z0-9_]*/
+
+MULTILINE_COMMENT: /#\|.*?\|#/s
+WHITESPACE: /[ \t\r\n\f]+/
+
+%ignore WHITESPACE
+%ignore MULTILINE_COMMENT
