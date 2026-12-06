@@ -25,6 +25,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     """Создать разборщик аргументов командной строки."""
     parser = argparse.ArgumentParser(
         prog="confconv",
+        add_help=False,
         description=(
             "Транслятор учебного конфигурационного языка (вариант 20) "
             "в формат TOML."
@@ -45,6 +46,11 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "-v", "--version", action="version",
         version=f"%(prog)s {__version__}",
+        help="показать версию и выйти",
+    )
+    parser.add_argument(
+        "-h", "--help", action="help",
+        help="показать эту справку и выйти",
     )
     return parser
 
