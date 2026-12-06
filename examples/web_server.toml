@@ -1,0 +1,39 @@
+server_name = "example.org"
+listen_address = "0.0.0.0"
+http_version = 1.1
+read_timeout = 30.0
+write_timeout = 30.0
+keepalive_timeout = 75.0
+timeouts = [30.0, 30.0, 75.0]
+max_body_size_mb = 16.0
+rate_limit_rps = 100.5
+document_root = "/var/www/example.org/html"
+index_files = ["index.html", "index.htm"]
+upstreams = [
+    ["10.0.0.11:8080", 3.0],
+    ["10.0.0.12:8080", 1.0],
+    ["10.0.0.13:8080", 0.5],
+]
+routes = [
+    [
+        "/",
+        "static",
+        ["/var/www/example.org/html", ["index.html", "index.htm"]],
+    ],
+    [
+        "/api/",
+        "proxy",
+        [
+            ["10.0.0.11:8080", 3.0],
+            ["10.0.0.12:8080", 1.0],
+            ["10.0.0.13:8080", 0.5],
+        ],
+    ],
+    ["/health", "status", []],
+]
+log_format = "$remote_addr - [$time_local] '$request' $status"
+access_log = [
+    "/var/log/web/access.log",
+    "$remote_addr - [$time_local] '$request' $status",
+]
+error_log = "C:\\logs\\error.log"
